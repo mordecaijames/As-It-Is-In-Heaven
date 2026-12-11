@@ -1,5 +1,5 @@
 // Paste your deployed Apps Script web app URL (ends in /exec):
-var API_URL='https://script.google.com/macros/s/AKfycbx37LhpSTj9zmDQn7Lwfpy-VQ6aGjaR9y8-e07kxVCFdE2ltXfufVkO-RdcmEgRLXPDsA/exec';
+var API_URL='https://script.google.com/macros/s/AKfycbyUqEtXm3ooE0CkePyE_4Vu0QvrNRvPb6T9gSaD9BejcO10AQq2k_Zb6QCzcme-Ul7cBg/exec';
 (function(){
 var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
 var menu=$('#menu'),burger=$('#burger');
@@ -33,10 +33,15 @@ f.addEventListener('submit',function(e){e.preventDefault();if(busy)return;$('#fo
 if(API_URL.indexOf('PASTE')===0){return fail('Registration is not connected yet (API_URL not set in script.js).')}
 busy=true;btn.disabled=true;btn.textContent='Submitting…';
 var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},60000),done=false;
-fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d),signal:ac?ac.signal:undefined}).then(function(x){clearTimeout(tm);return x.json()}).then(function(r){done=true;
+fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(d),signal:ac?ac.signal:undefined}).then(function(x){clearTimeout(tm);return x.text()}).then(function(t){
+ var r;
+ try{r=JSON.parse(t)}catch(x){done=true;return fail('The registration service gave an unexpected response. Please wait a minute and try again. If it keeps happening, contact the organisers.')}
+ done=true;
  if(!r||!r.ok){return fail((r&&r.error)||'Registration failed. Please try again.')}
  $('#sName').textContent=r.name;var sid=$('#sId');if(sid&&sid.parentNode)sid.parentNode.remove();
  $('#sMail').textContent=r.emailSent?'Please check your email for your confirmation (and your spam folder).':'Your registration was received, but we could not send your confirmation email at this moment.';
-  $('#formArea').hidden=true;var s=$('#success');s.hidden=false;s.focus();s.scrollIntoView();f.reset();busy=false;
-}).catch(function(){clearTimeout(tm);if(done)return;fail('We could not reach the server. Your details are still in the form; please check your connection and try again. If you are unsure whether it went through, wait a minute before resubmitting.')})});
+ $('#formArea').hidden=true;var s=$('#success');s.hidden=false;s.focus();s.scrollIntoView();f.reset();wrap.hidden=true;busy=false;
+}).catch(function(x){clearTimeout(tm);if(done)return;
+ if(x&&x.name==='AbortError')return fail('The server took too long to respond. Your details are still in the form. Wait a minute (it may have gone through), then try again.');
+ fail('We could not reach the server. Your details are still in the form; please check your connection and try again. If you are unsure whether it went through, wait a minute before resubmitting.')})});
 })();
